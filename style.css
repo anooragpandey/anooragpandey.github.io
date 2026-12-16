@@ -48,7 +48,7 @@ a{color:inherit;text-decoration:none}
 .plain a{text-decoration:underline;margin-right:1em}
 
 /* no WebGL: the same pictures, standing still */
-.flat #stage{background:#000 url(media/moon/L/plate.jpg) 50% 50%/cover}
+.flat #stage{background:#000 url(moon-L-plate.jpg) 50% 50%/cover}
 .flat #film{display:none}
 
 @media (max-aspect-ratio:9/10){

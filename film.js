@@ -34,7 +34,7 @@ const shape = () => (innerWidth / innerHeight >= .9 ? 'L' : 'P');
 class Place {
   constructor(name, soft, far) { this.name = name; this.soft = soft; this.far = far; this.ready = false; }
   async load() {
-    const o = shape(); if (this.want === o) return; this.want = o; const base = `media/${this.name}/${o}/`;
+    const o = shape(); if (this.want === o) return; this.want = o; const base = `${this.name}-${o}-`;
     const [cam, plate, depth, slab] = await Promise.all([fetch(base + 'camera.json').then((r) => r.json()), loadImg(base + 'plate.jpg'), loadImg(base + 'depth.png'), loadImg(base + 'slab.webp')]);
     if (this.want !== o) return; this.c = cam;
     const A = cam.aspect, t = Math.tan(cam.fovx_deg * Math.PI / 360), big = A >= 1 ? 2 * t : 2 * t / A;
@@ -74,7 +74,7 @@ class Place {
 const SHAFT = { L: { prof: [1.95, 1.38, .62], eye: -.04, tan: [.75, .75 * 9 / 16], from: 3.51 }, P: { prof: [1.18, 1.95, .52], eye: -.08, tan: [.6 * 9 / 16, .6], from: 4.43 } };
 class Shaft {
   async load() {
-    const o = shape(); if (this.want === o) return; this.want = o; const img = await loadImg(`media/corridor/${o}/plate.jpg`); if (this.want !== o) return; const K = SHAFT[o]; this.K = K;
+    const o = shape(); if (this.want === o) return; this.want = o; const img = await loadImg(`corridor-${o}-plate.jpg`); if (this.want !== o) return; const K = SHAFT[o]; this.K = K;
     const [W, H, C] = K.prof, r = Math.SQRT1_2, dc = (W + H - C) * r, e = K.eye; // eight walls: normal (x, y) and distance from the eye
     const walls = [[1, 0, W], [-1, 0, W], [0, 1, H - e], [0, -1, H + e], [r, r, dc - e * r], [-r, r, dc - e * r], [r, -r, dc + e * r], [-r, -r, dc + e * r]].map((v) => new THREE.Vector3(...v));
     this.u = { t: { value: tex(img) }, walls: { value: walls }, half: { value: new THREE.Vector2() }, tan: { value: new THREE.Vector2(...K.tan) }, texel: { value: img.width }, res: { value: new THREE.Vector2() }, time: { value: 0 }, dist: { value: 0 }, smear: { value: 0 }, door: { value: 90 }, white: { value: 0 }, from: { value: K.from } };
