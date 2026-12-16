@@ -17,6 +17,8 @@ $('#socials').append(...SITE.socials.map(([a, u]) => { const l = el('a', { href:
 // ───────── picture ─────────
 const canvas = $('#film'), veil = $('#veil'), home = $('#home'), work = $('#work'), music = $('#music'), cisum = $('#cisum');
 let gl = null; try { gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { document.body.classList.add('flat'); }
+// if the graphics card lets go, fall back to the same pictures standing still
+canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); gl = null; music.pause(); cisum.pause(); document.body.classList.add('flat'); words(1); go(scene === 'work' ? 'work' : 'home', false); });
 const ptr = { x: 0, y: 0, tx: 0, ty: 0 };
 addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { ptr.tx = e.clientX / innerWidth * 2 - 1; ptr.ty = e.clientY / innerHeight * 2 - 1; } }, { passive: true });
 const PHONE = matchMedia('(pointer:coarse)').matches; let cap = 2;
@@ -112,7 +114,7 @@ addEventListener('keydown', () => { keys = true; }, true); addEventListener('poi
 const ride = () => { const s = back ? cisum : music; let a = (performance.now() - clock) / 1000; if (!s.paused && s.currentTime > .05 && Math.abs(s.currentTime - a) < 1.2) a = s.currentTime; return back ? SPAN - a : a; };
 const play = (s) => { try { s.currentTime = 0; s.volume = 1; const p = s.play(); if (p) p.catch(() => {}); } catch (e) { /* silent */ } };
 function go(s, push = true) {
-  scene = s; t0 = performance.now(); $('meta[name=theme-color]').content = s === 'work' ? '#b9bdb6' : '#000000'; $('#stage').style.backgroundColor = s === 'work' ? '#e4e6e0' : '#000'; home.hidden = s !== 'home'; work.hidden = s !== 'work'; work.classList.toggle('in', s === 'work'); if (s === 'work') { work.scrollTop = list.scrollTop = 0; requestAnimationFrame(edges); } if (keys) $(s === 'work' ? '#back' : '#monolith').focus({ preventScroll: true });
+  scene = s; t0 = performance.now(); $('meta[name=theme-color]').content = s === 'work' ? '#b9bdb6' : '#000000'; $('#stage').style.backgroundColor = s === 'work' ? '#e4e6e0' : '#000'; home.hidden = s !== 'home'; work.hidden = s !== 'work'; document.body.dataset.scene = s; work.classList.toggle('in', s === 'work'); if (s === 'work') { work.scrollTop = list.scrollTop = 0; requestAnimationFrame(edges); } if (keys) $(s === 'work' ? '#back' : '#monolith').focus({ preventScroll: true });
   if (push) try { history.pushState(null, '', s === 'work' ? '#work' : location.pathname + location.search); } catch (e) { /* framed */ }
 }
 function enter() {
@@ -137,7 +139,7 @@ addEventListener('popstate', () => { music.pause(); cisum.pause(); go(location.h
 const line = $('#tagline'), words = (o) => { line.style.opacity = o; };
 
 function frame(now) {
-  requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000); last = now; const t = now / 1000, held = (now - t0) / 1000, par = still ? 0 : 1; if (document.hidden) return;
+  if (!gl) return; requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000); last = now; const t = now / 1000, held = (now - t0) / 1000, par = still ? 0 : 1; if (document.hidden) return;
   ptr.x += (ptr.tx - ptr.x) * (1 - Math.exp(-dt * 2.4)); ptr.y += (ptr.ty - ptr.y) * (1 - Math.exp(-dt * 2.4)); near += (hover - near) * (1 - Math.exp(-dt * 3));
   let black = 0; const f = scene === 'ride' ? ride() : 0;
   if (scene === 'ride' && back && f <= 0) { arrive(); return; }
