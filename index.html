@@ -2,65 +2,67 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Anoorag Pandey</title>
   <meta name="description" content="Anoorag Pandey. Deals, diligence and writing from Mumbai. Believer in things that don't exist yet.">
   <meta name="theme-color" content="#000000">
+  <link rel="canonical" href="https://anooragpandey.github.io/">
   <meta property="og:title" content="Anoorag Pandey">
   <meta property="og:description" content="Believer in things that don't exist yet.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://anooragpandey.github.io/">
-  <meta property="og:image" content="https://anooragpandey.github.io/og-image.png">
+  <meta property="og:image" content="https://anooragpandey.github.io/og-image.jpg">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23000'/%3E%3Cpath d='M3 29 Q16 22 29 29' stroke='%238fb0ff' stroke-width='1.2' fill='none'/%3E%3Crect x='12.5' y='4.5' width='7' height='16' fill='%23000' stroke='%23d8e2f5' stroke-width='.9'/%3E%3C/svg%3E">
-  <link rel="preload" href="jost-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23e9e7e1'/%3E%3Crect x='11' y='4' width='10' height='24' fill='%23000'/%3E%3C/svg%3E">
   <link rel="preload" href="jost-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="jost-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
+  <script type="importmap">{"imports":{"three":"./three.min.js"}}</script>
 </head>
-<body class="is-landing">
-  <div class="zoom-layer" id="zoom">
-    <canvas id="scene" aria-hidden="true"></canvas>
-    <div class="astro" id="astro" aria-hidden="true"><img src="chimp.svg" alt=""></div>
+<body>
+  <div id="stage" aria-hidden="true">
+    <canvas id="film"></canvas>
+    <img id="chimp" src="media/chimp/drift.webp" alt="" draggable="false">
+    <div id="veil"></div>
   </div>
-  <canvas id="warp" aria-hidden="true"></canvas>
 
-  <!-- LANDING -->
-  <section class="landing" id="landing" aria-label="Intro">
-    <header class="bar bar-top">
-      <h1 class="name">Anoorag Pandey</h1>
-    </header>
-    <button class="sound sound-corner" data-sound type="button">Sound <span>on</span></button>
-    <button class="monolith-hit" id="monolith" type="button" aria-label="Enter the site"></button>
-    <footer class="bar bar-bottom">
-      <p class="tagline">Believer in things that don't exist yet.</p>
-    </footer>
-  </section>
+  <main id="home">
+    <h1 class="unseen"></h1>
+    <p id="tagline"></p>
+    <button id="monolith" type="button" aria-label="Enter"></button>
+  </main>
 
-  <!-- INSIDE -->
-  <section class="inside" id="inside" aria-label="Anoorag Pandey" hidden>
-    <div class="wrap">
-      <header class="head">
-        <button class="name" data-exit type="button">Anoorag Pandey</button>
-        <div class="meta">
-          <button class="sound" data-sound type="button">Sound <span>on</span></button>
-        </div>
-      </header>
-      <nav class="index" aria-label="Sections"><ol id="index"></ol></nav>
-      <main class="panel" id="panel" aria-live="polite"></main>
+  <main id="work" hidden>
+    <button id="back" type="button"></button>
+    <section class="l" aria-labelledby="workTitle">
+      <h2 id="workTitle"></h2>
+      <dl id="list"></dl>
+    </section>
+    <button id="return" type="button" aria-label="Back to the start"></button>
+    <nav class="r" aria-labelledby="socialsTitle">
+      <h2 id="socialsTitle"></h2>
+      <ul id="socials"></ul>
+    </nav>
+  </main>
+
+  <audio id="music" preload="auto">
+    <source src="media/sound/zarathustra.m4a" type="audio/mp4">
+    <source src="media/sound/zarathustra.mp3" type="audio/mpeg">
+  </audio>
+
+  <audio id="cisum" preload="auto">
+    <source src="media/sound/zarathustra-reversed.m4a" type="audio/mp4">
+    <source src="media/sound/zarathustra-reversed.mp3" type="audio/mpeg">
+  </audio>
+
+  <noscript>
+    <div class="plain">
+      <h1>Anoorag Pandey</h1>
+      <p>Believer in things that don't exist yet.</p>
+      <p><a href="https://x.com/anooragpandey">X</a> <a href="https://substack.com/@anooragpandey">Substack</a> <a href="https://www.linkedin.com/in/anooragpandey">LinkedIn</a> <a href="mailto:anoorag.pandey@gmail.com">Email</a></p>
     </div>
-  </section>
-  <footer class="dock" id="dock" hidden>
-    <div class="links" id="links"></div>
-    <div class="clock" id="clock">T+ 00:00:00</div>
-  </footer>
-
-  <div class="fade" id="fade"></div>
-  <audio id="audio" src="stargate.mp3" preload="auto"></audio>
-
-  <noscript><p class="noscript">Anoorag Pandey — believer in things that don't exist yet. <a href="https://x.com/anooragpandey">X</a> · <a href="https://substack.com/@anooragpandey">Substack</a> · <a href="mailto:anoorag.pandey@gmail.com">Email</a></p></noscript>
-
+  </noscript>
   <script src="content.js"></script>
-  <script src="scene.js"></script>
-  <script src="script.js"></script>
+  <script type="module" src="film.js"></script>
 </body>
 </html>
