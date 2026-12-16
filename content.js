@@ -4,8 +4,8 @@
 // ─────────────────────────────────────────────────────────────
 window.SITE = {
   name: "Anoorag Pandey",
-  // the line beside the monolith, one entry per line.
-  tagline: ["Believer", "in things", "that don't", "exist yet."],
+  // the line above the monolith (on phones it breaks in two)
+  tagline: ["Believer in things", "that don't exist yet."],
 
   // the white room, left of the monolith: name, then what you did. Add or remove lines freely.
   workTitle: "Work",

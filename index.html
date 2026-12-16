@@ -22,7 +22,6 @@
 <body>
   <div id="stage" aria-hidden="true">
     <canvas id="film"></canvas>
-    <img id="chimp" src="chimp.webp" alt="" draggable="false">
     <div id="veil"></div>
   </div>
 
@@ -36,7 +35,7 @@
     <button id="back" type="button"></button>
     <section class="l" aria-labelledby="workTitle">
       <h2 id="workTitle"></h2>
-      <dl id="list"></dl>
+      <dl id="list" tabindex="0" aria-labelledby="workTitle"></dl>
     </section>
     <button id="return" type="button" aria-label="Back to the start"></button>
     <nav class="r" aria-labelledby="socialsTitle">

@@ -11,11 +11,11 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // ───────── words ─────────
 $('#home h1').textContent = SITE.name; $('#tagline').append(...SITE.tagline.flatMap((l, i) => (i ? [' ', el('span', {}, l)] : [el('span', {}, l)])));
 $('#back').textContent = SITE.name; $('#workTitle').textContent = SITE.workTitle; $('#socialsTitle').textContent = SITE.socialsTitle;
-$('#list').append(...SITE.work.map(([a, b]) => el('div', {}, el('dt', {}, a), el('dd', {}, b))));
+const list = $('#list'); list.append(...SITE.work.map(([a, b]) => el('div', {}, el('dt', {}, a), el('dd', {}, b))));
 $('#socials').append(...SITE.socials.map(([a, u]) => { const l = el('a', { href: u }, a); if (/^https?:/.test(u)) { l.target = '_blank'; l.rel = 'noopener'; } return el('li', {}, l); }));
 
 // ───────── picture ─────────
-const canvas = $('#film'), veil = $('#veil'), chimp = $('#chimp'), home = $('#home'), work = $('#work'), music = $('#music'), cisum = $('#cisum');
+const canvas = $('#film'), veil = $('#veil'), home = $('#home'), work = $('#work'), music = $('#music'), cisum = $('#cisum');
 let gl = null; try { gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { document.body.classList.add('flat'); }
 const ptr = { x: 0, y: 0, tx: 0, ty: 0 };
 addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { ptr.tx = e.clientX / innerWidth * 2 - 1; ptr.ty = e.clientY / innerHeight * 2 - 1; } }, { passive: true });
@@ -36,6 +36,7 @@ class Place {
   async load() {
     const o = shape(); if (this.want === o) return; this.want = o; const base = `${this.name}-${o}-`;
     const [cam, plate, depth, slab] = await Promise.all([fetch(base + 'camera.json').then((r) => r.json()), loadImg(base + 'plate.jpg'), loadImg(base + 'depth.png'), loadImg(base + 'slab.webp')]);
+    const crew = this.name === 'moon' ? await Promise.all([fetch('chimp.json').then((r) => r.json()), loadImg(`chimp-${o}.webp`)]).catch(() => null) : null; // the chimp at work, standing in the dust at his own distance
     if (this.want !== o) return; this.c = cam;
     const A = cam.aspect, t = Math.tan(cam.fovx_deg * Math.PI / 360), big = A >= 1 ? 2 * t : 2 * t / A;
     this.sx = 2 * t; this.sy = 2 * t / A; this.cx = (cam.shift_x || 0) * big; this.cy = (cam.shift_y || 0) * big; this.D = cam.slab.depth;
@@ -49,12 +50,13 @@ class Place {
     for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const u = i / nx, v = j / ny, P = this.point(u, v, at(u, v)); pos[p++] = P[0]; pos[p++] = P[1]; pos[p++] = P[2]; uv[q++] = u; uv[q++] = 1 - v; }
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; idx[n++] = a; idx[n++] = c; idx[n++] = b; idx[n++] = b; idx[n++] = c; idx[n++] = d; }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
-    this.u = { t: { value: tex(plate) }, s: { value: tex(slab, true) }, time: { value: 0 }, lift: { value: 0 }, white: { value: 0 } };
-    const add = (g, frag, r, extra) => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: 'varying vec2 vUv;uniform sampler2D t,s;uniform float time,lift,white;' + GRAIN + frag, uniforms: this.u, side: THREE.DoubleSide, ...extra })); m.frustumCulled = false; m.renderOrder = r; this.scene.add(m); return m; };
+    this.u = { t: { value: tex(plate) }, s: { value: tex(slab, true) }, k: { value: crew ? tex(crew[1], true) : null }, time: { value: 0 }, lift: { value: 0 }, white: { value: 0 } };
+    const add = (g, frag, r, extra) => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: 'varying vec2 vUv;uniform sampler2D t,s,k;uniform float time,lift,white;' + GRAIN + frag, uniforms: this.u, side: THREE.DoubleSide, ...extra })); m.frustumCulled = false; m.renderOrder = r; this.scene.add(m); return m; };
     this.scene = new THREE.Scene();
     add(geo, 'void main(){vec3 c=texture2D(t,vUv).rgb;c=mix(c,vec3(1.),lift);c=mix(c,vec3(1.),white);gl_FragColor=vec4(film(c,gl_FragCoord.xy,time),1.);}', 0, {});
     const a = this.point(0, 0, this.D), b = this.point(1, 1, this.D);
     add(new THREE.PlaneGeometry(b[0] - a[0], a[1] - b[1]), 'void main(){vec4 c=texture2D(s,vUv);c.rgb=mix(c.rgb,vec3(c.a),white);gl_FragColor=vec4(film(c.rgb,gl_FragCoord.xy,time)*step(.004,c.a),c.a);}', 1, { transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }).position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, -this.D);
+    if (crew) { const z = crew[0][o].depth, a = this.point(0, 0, z), b = this.point(1, 1, z); add(new THREE.PlaneGeometry(b[0] - a[0], a[1] - b[1]), 'void main(){vec4 c=texture2D(k,vUv);gl_FragColor=vec4(film(c.rgb,gl_FragCoord.xy,time)*step(.004,c.a),c.a);}', 2, { transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }).position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, -z); }
     this.cam = new THREE.Camera(); this.ready = true;
   }
   point(u, v, z) { return [((u - .5) * this.sx + this.cx) * z, ((.5 - v) * this.sy + this.cy) * z, -z]; }
@@ -104,13 +106,13 @@ const moon = new Place('moon', 1, 400), room = new Place('room', 3, 200), shaft 
 // ───────── the film ─────────
 // The music starts on the click. Its great chord lands 8.5 s in, exactly as the ride bursts into the white room.
 // Going back is the same film run backwards, picture and sound: SPAN is where the reversed music starts.
-const DIVE = 1.05, RIDE = 7.45, BURST = DIVE + RIDE, SPAN = 9.35; let scene = 'home', t0 = performance.now(), clock = null, hover = 0, near = 0, last = t0, chimpIn = 0;
+const DIVE = 1.05, RIDE = 7.45, BURST = DIVE + RIDE, SPAN = 9.35; let scene = 'home', t0 = performance.now(), clock = null, hover = 0, near = 0, last = t0;
 let back = false, t1 = 0, keys = false; // keys: the visitor is using a keyboard, so keep focus with them
 addEventListener('keydown', () => { keys = true; }, true); addEventListener('pointerdown', () => { keys = false; }, true);
 const ride = () => { const s = back ? cisum : music; let a = (performance.now() - clock) / 1000; if (!s.paused && s.currentTime > .05 && Math.abs(s.currentTime - a) < 1.2) a = s.currentTime; return back ? SPAN - a : a; };
 const play = (s) => { try { s.currentTime = 0; s.volume = 1; const p = s.play(); if (p) p.catch(() => {}); } catch (e) { /* silent */ } };
 function go(s, push = true) {
-  scene = s; t0 = performance.now(); $('meta[name=theme-color]').content = s === 'work' ? '#b9bdb6' : '#000000'; $('#stage').style.backgroundColor = s === 'work' ? '#e4e6e0' : '#000'; home.hidden = s !== 'home'; work.hidden = s !== 'work'; work.classList.toggle('in', s === 'work'); if (s === 'work') work.scrollTop = 0; if (keys) $(s === 'work' ? '#back' : '#monolith').focus({ preventScroll: true });
+  scene = s; t0 = performance.now(); $('meta[name=theme-color]').content = s === 'work' ? '#b9bdb6' : '#000000'; $('#stage').style.backgroundColor = s === 'work' ? '#e4e6e0' : '#000'; home.hidden = s !== 'home'; work.hidden = s !== 'work'; work.classList.toggle('in', s === 'work'); if (s === 'work') { work.scrollTop = list.scrollTop = 0; requestAnimationFrame(edges); } if (keys) $(s === 'work' ? '#back' : '#monolith').focus({ preventScroll: true });
   if (push) try { history.pushState(null, '', s === 'work' ? '#work' : location.pathname + location.search); } catch (e) { /* framed */ }
 }
 function enter() {
@@ -124,27 +126,25 @@ function leave() {
   if (scene !== 'work') return; if (!gl || still || !shaft.ready || !moon.ready) { music.pause(); go('home'); return; }
   music.pause(); back = true; clock = performance.now(); t1 = t0; scene = 'ride'; work.classList.remove('in'); play(cisum);
 }
+// the work list scrolls in its own window beside the monolith; the wheel works anywhere on the page
+const edges = () => { const m = list.scrollHeight - list.clientHeight; list.classList.toggle('up', list.scrollTop > 4); list.classList.toggle('down', m - list.scrollTop > 4); };
+list.addEventListener('scroll', edges, { passive: true }); work.addEventListener('wheel', (e) => { if (shape() === 'L' && !list.contains(e.target)) list.scrollTop += e.deltaY * (e.deltaMode ? 24 : 1); }, { passive: true });
 const M = $('#monolith'); M.addEventListener('click', enter); for (const [e, v] of [['pointerenter', 1], ['pointerleave', 0]]) M.addEventListener(e, () => { hover = v; });
 $('#back').addEventListener('click', leave); $('#return').addEventListener('click', leave); canvas.addEventListener('click', () => { if (scene === 'ride') leave(); });
 addEventListener('keydown', (e) => { if (e.key === 'Escape') leave(); });
 addEventListener('popstate', () => { music.pause(); cisum.pause(); go(location.hash === '#work' ? 'work' : 'home', false); });
 
-function placeChimp(now, z, o) { // weightless beside the monolith: a slow bob and a slower turn
-  const W = innerWidth, H = innerHeight, P = W / H < .9, t = still ? 0 : now / 1000, d = moon.D * .72, k = d / Math.max(.02, d - z), cx = P ? .74 : .185, cy = P ? .70 : .545, h = Math.min(H * (P ? .26 : .46), W * (P ? .54 : .26));
-  const x = (.5 + (cx - .5) * k) * W + Math.sin(t * .23) * H * .012 - ptr.x * W * .010, y = (.5 + (cy - .5) * k) * H + Math.sin(t * .31 + 1) * H * .016 - ptr.y * H * .008;
-  chimp.style.height = h + 'px'; chimp.style.opacity = o; chimp.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-50%) scale(${Math.min(8, k).toFixed(3)}) rotate(${(-4 + 7 * Math.sin(t * .13)).toFixed(2)}deg)`;
-}
 const line = $('#tagline'), words = (o) => { line.style.opacity = o; };
 
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000); last = now; const t = now / 1000, held = (now - t0) / 1000, par = still ? 0 : 1; if (document.hidden) return;
   ptr.x += (ptr.tx - ptr.x) * (1 - Math.exp(-dt * 2.4)); ptr.y += (ptr.ty - ptr.y) * (1 - Math.exp(-dt * 2.4)); near += (hover - near) * (1 - Math.exp(-dt * 3));
-  let black = 0, c = 0; const f = scene === 'ride' ? ride() : 0;
+  let black = 0; const f = scene === 'ride' ? ride() : 0;
   if (scene === 'ride' && back && f <= 0) { arrive(); return; }
   if (scene === 'home' || (scene === 'ride' && f < DIVE)) {
     const dive = scene === 'ride' ? f / DIVE : 0, push = ss(0, 1, dive), in_ = scene === 'ride' ? 3 : held; if (!moon.ready) { veil.style.opacity = 1; return; }
-    if (home.hidden) { home.hidden = false; work.hidden = true; } size(); moon.drop = shape() === 'P' ? .26 * (1 - push) : 0; const D = moon.D, rest = still ? 0 : .035 * (1 - Math.exp(-in_ / 12)) + .02 * near, z = D * mix(rest, .985, push * push * .7 + push * .3), x = ptr.x * D * .006 * par * (1 - push), y = -ptr.y * D * .002 * par * (1 - push);
-    moon.draw(x, y, z, t); if (!dive) moon.flank(home, x, y, z); words(dive ? 1 - ss(0, .28, dive) : ss(.2, 1.8, in_)); black = Math.max(dive ? 0 : 1 - ss(0, 1.3, in_), ss(.80, .97, dive)); c = dive ? 1 - ss(.45, .7, dive) : ss(.7, 2.2, in_); placeChimp(now, z, c);
+    if (home.hidden) { home.hidden = false; work.hidden = true; } size(); moon.drop = (shape() === 'P' ? .26 : .12) * (1 - push); const D = moon.D, rest = still ? 0 : .035 * (1 - Math.exp(-in_ / 12)) + .02 * near, z = D * mix(rest, .985, push * push * .7 + push * .3), x = ptr.x * D * .006 * par * (1 - push), y = -ptr.y * D * .002 * par * (1 - push);
+    moon.draw(x, y, z, t); if (!dive) moon.flank(home, x, y, z); words(dive ? 1 - ss(0, .28, dive) : ss(.2, 1.8, in_)); black = Math.max(dive ? 0 : 1 - ss(0, 1.3, in_), ss(.80, .97, dive));
   } else if (scene === 'ride' && f < BURST) {
     home.hidden = true; work.hidden = true; size(PHONE ? .6 : .8); shaft.draw(clamp((f - DIVE) / RIDE), t);
   } else if (scene === 'ride' && !back) { land(); return; } else {
@@ -153,7 +153,7 @@ function frame(now) {
     const wash = Math.max(still ? 0 : Math.pow(1 - ss(0, 2.2, since), 2), ss(0, 1, gone)); gl.setClearColor(new THREE.Color().setRGB(mix(.89, 1, wash), mix(.90, 1, wash), mix(.88, 1, wash)), 1); room.draw(x, y, z, t, .28, wash); gl.setClearColor(0, 1); if (scene === 'work') room.flank(work, x, y, z); work.style.opacity = gone ? 1 - ss(0, .5, gone) : '';
   }
   canvas.style.opacity = scene === 'work' && shape() === 'P' ? 1 - ss(.12, .55, work.scrollTop / innerHeight) : 1; // on phones the room fades to paper as the list comes up
-  if (!c && chimp.style.opacity !== '0') chimp.style.opacity = 0; veil.style.opacity = black;
+  veil.style.opacity = black;
   if (++seen > 90) { slow = slow * .97 + (dt > .030 ? .03 : 0); if (slow > .6 && cap > 1) { cap = cap > 1.5 ? 1.5 : 1; slow = 0; seen = 0; } }
 }
 let slow = 0, seen = 0;
